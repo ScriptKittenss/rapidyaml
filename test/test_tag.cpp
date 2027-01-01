@@ -1310,6 +1310,36 @@ TEST(tags, tree_resolve_tags_only_custom_same_as_parser)
     test_tree_resolve(std::string(yaml.str, yaml.len), expected, false);
 }
 
+TEST(tags, tree_resolve_tags_non_specific)
+{
+    // the non-specific tag ! is not a shorthand of the primary
+    // handle, so a %TAG directive for ! does not apply to it. Once
+    // resolved, it must be emitted as ! again: !<!> is not a valid tag.
+    {
+        Tree t = parse_in_arena("- ! a\n- !foo b\n");
+        TagCache tag_cache;
+        t.resolve_tags(tag_cache);
+        EXPECT_EQ(t[0].val_tag(), "<!>");
+        EXPECT_EQ(t[1].val_tag(), "<!foo>");
+    }
+    {
+        Tree t = parse_in_arena("%TAG ! xmark-\n---\n- ! a\n- !foo b\n");
+        TagCache tag_cache;
+        t.resolve_tags(tag_cache);
+        EXPECT_EQ(t.docref(0)[0].val_tag(), "<!>");
+        EXPECT_EQ(t.docref(0)[1].val_tag(), "<xmark-foo>");
+    }
+    test_tree_resolve("- ! a\n- !foo b\n- !\n- [! c, ! d: ! e]\n- ! f: ! g\n",
+                      "- ! a\n- !<!foo> b\n- ! \n- [! c,{! d: ! e}]\n- ! f: ! g\n");
+    test_tree_resolve("%TAG ! xmark-\n---\n- ! a\n- !foo b\n- ! c: ! d\n",
+                      "%TAG ! xmark-\n---\n- ! a\n- !<xmark-foo> b\n- ! c: ! d\n");
+    // same when the tags are resolved while parsing
+    const Tree parsed = parse_in_arena("%TAG ! xmark-\n---\n- ! a\n- !foo b\n- ! c: ! d\n",
+                                       ParseOptions{}.resolve_tags(true).resolve_tags_all(true));
+    EXPECT_EQ(emitrs_yaml<std::string>(parsed),
+              "%TAG ! xmark-\n---\n- ! a\n- !<xmark-foo> b\n- ! c: ! d\n");
+}
+
 
 //-----------------------------------------------------------------------------
 

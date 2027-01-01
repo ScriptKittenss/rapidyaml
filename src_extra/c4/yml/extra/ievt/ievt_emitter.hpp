@@ -190,7 +190,10 @@ private:
 
     void write_tag_(csubstr tag)
     {
-        if(!tag.begins_with('!'))
+        // the resolved non-specific tag: !<!> is not a valid tag
+        if(tag == "<!>")
+            tag = "!";
+        else if(!tag.begins_with('!'))
             write_('!');
         write_(tag);
     }

@@ -451,7 +451,9 @@ TagDirective const* TagDirectives::lookup(csubstr tag, id_type doc_id) const noe
 csubstr TagDirectives::resolve(substr buf, size_t *bufsz, csubstr tag, id_type id, Location const& ymlloc, Callbacks const& callbacks, bool with_brackets) const
 {
     RYML_ASSERT_BASIC_CB_(callbacks, !buf.overlaps(tag));
-    TagDirective const* C4_RESTRICT td = lookup(tag, id);
+    // the non-specific tag ! is not a shorthand of the primary
+    // handle, so no %TAG directive applies to it
+    TagDirective const* C4_RESTRICT td = (tag != "!") ? lookup(tag, id) : nullptr;
     *bufsz = 0;
     csubstr handle, prefix, ret;
     const char *errmsg = nullptr;

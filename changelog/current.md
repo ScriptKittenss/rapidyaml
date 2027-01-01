@@ -76,6 +76,7 @@
 - Emit fix: quote scalars starting with a byte order mark.
 - Emit fix: do not indent a `---` or `...` key in a root block map.
 - Parser fix: accept a `---` or `...` document marker after an indented root block map (was an indentation error).
+- Tags fix: keep the non-specific tag `!` when resolving tags, instead of applying a `%TAG !` directive to it, and emit it as `!` (was `!<!>`, which is not a valid tag).
 
 
 ### Thanks

@@ -147,6 +147,16 @@ TEST(ints_resolve, emit_empty)
     EXPECT_EQ("", ints.emitrs_yaml<std::string>());
 }
 
+TEST(ints, emit_resolved_non_specific_tag)
+{
+    // the resolved non-specific tag is <!>, which must be emitted as
+    // ! again: !<!> is not a valid tag
+    std::string src = "%TAG ! xmark-\n---\n- ! a\n- !foo b\n";
+    ievt::TestBuffers ints;
+    parse_ints(to_substr(src), &ints, ParseOptions{}.resolve_tags_all(true));
+    EXPECT_EQ("%TAG ! xmark-\n---\n- ! a\n- !<xmark-foo> b\n", ints.emitrs_yaml<std::string>());
+}
+
 TEST(ints, format_empty)
 {
     ievt::TestBuffers ints;
